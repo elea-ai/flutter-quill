@@ -20,6 +20,49 @@ void main() {
   });
 
   group('QuillEditor', () {
+    // Only fails on web: flutter test --platform chrome
+    testWidgets('regains focus after a dialog when it was rebuilt meanwhile', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      late StateSetter rebuild;
+      late BuildContext context;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (builderContext, setState) {
+                context = builderContext;
+                rebuild = setState;
+
+                return QuillEditor.basic(
+                  controller: controller,
+                  focusNode: focusNode,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isTrue);
+
+      showDialog<void>(context: context, builder: (_) => const Text('Dialog'));
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+
+      rebuild(() {});
+      await tester.pumpAndSettle();
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(focusNode.hasFocus, isTrue);
+    });
+
     testWidgets('Keyboard entered text is stored in document', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

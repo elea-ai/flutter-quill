@@ -356,18 +356,10 @@ class QuillEditorState extends State<QuillEditor>
         : child;
 
     if (kIsWeb) {
-      // Intercept RawKeyEvent on Web to prevent it from propagating to parents
-      // that might interfere with the editor key behavior, such as
-      // SingleChildScrollView. Thanks to @wliumelb for the workaround.
-      // See issue https://github.com/singerdmx/flutter-quill/issues/304
-      return KeyboardListener(
-        onKeyEvent: (_) {},
-        focusNode: FocusNode(
-          skipTraversal: true,
-          onKeyEvent: (node, event) => KeyEventResult.skipRemainingHandlers,
-        ),
-        child: editor,
-      );
+      // Key events still reach the parents. Focus keeps its node across
+      // rebuilds: with a new one, the focus scope would forget the editor and
+      // not give it the focus back after a dialog closes.
+      return Focus(skipTraversal: true, child: editor);
     }
 
     return editor;
